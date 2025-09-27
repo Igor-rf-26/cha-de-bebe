@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Chá de Bebê - Escolha de Presentes</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fdf6f0;
+      color: #333;
+      text-align: center;
+      padding: 30px;
+    }
+    h1 {
+      color: #663300;
+    }
+    form {
+      background: #fff;
+      display: inline-block;
+      padding: 20px 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    select, button {
+      width: 250px;
+      padding: 8px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #663300;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #3c3c3c;
+    }
+    #status {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #4caf50;
+    }
+    #lista-escolhas {
+      margin-top: 20px;
+      text-align: left;
+      display: inline-block;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      max-width: 400px;
+    }
+    option:disabled {
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <h1>Chá de Bebê - Escolha seu presente</h1>
+
+  <form id="form">
+    <label for="guest">Selecione seu nome:</label><br>
+    <select id="guest" required>
+      <option value="">-- Selecione seu nome --</option>
+    </select><br>
+
+    <label for="mimo">Escolha um mimo disponível:</label><br>
+    <select id="mimo" required></select><br>
+
+    <label for="fralda">Escolha uma fralda disponível:</label><br>
+    <select id="fralda" required></select><br>
+
+    <button type="submit">Enviar</button>
+  </form>
+
+  <p id="status"></p>
+
+  <div id="lista-escolhas">
+    <h3>Escolhas já registradas:</h3>
+    <ul id="escolhas-ul"></ul>
+  </div>
+
+  <script>
+    window.onload = function() {
+      // Lista de convidados
+      const guests = [
+        'Mãe','Gi','Deise','Nani','Bárbara','Dona Antonia','Vó Célia','Vó Quinha',
+        'Sogra','Carol','Ariadne','Paty','Vanessa','Tia Neia','Tia Adriane','Aline',
+        'Bruna','Tia Elis','Kiane','Eliane','Tia Tere','Tia Preta','Jessica','Tia Elaine',
+        'Jorce','Elaine','Bianca','Brandina','Tainara','Milene','Bianca','Dhiule',
+        'Duda','Dona Verilda','Gabriela','Vitória','Bruna','Sonara','Taynara'
+      ];
+
+      // Lista de mimos e fraldas
+      const mimos = [
+        'Fralda descartável RN extra','Lenços umedecidos','Pomada para assaduras',
+        'Sabonete líquido infantil','Shampoo suave','Condicionador infantil',
+        'Óleo mineral para bebê','Creme hidratante para bebê','Toalhas de boca',
+        'Toalhas de banho com capuz','Manta de algodão','Cobertor antialérgico',
+        'Macacão RN','Macacão P','Body manga curta','Body manga longa',
+        'Conjunto de luvinhas e meias','Touquinha de algodão','Mamadeira pequena',
+        'Mamadeira média','Escova e pente de bebê','Chupetas','Pratinho com colher',
+        'Copo de transição','Babadores','Mordedor','Tapete de atividades',
+        'Kit higiene (tesourinha, lixa, cortador de unha)','Termômetro digital',
+        'Aspirador nasal','Almofada de amamentação','Bolsa maternidade',
+        'Protetor de berço','Mobile musical','Porta chupeta','Porta mamadeira térmico',
+        'Naninha de pelúcia','Prendedor de chupeta'
+      ];
+
+      const fraldas = { 'RN': 2, 'P': 10, 'M': 20, 'G': 6 };
+
+      // Carregar escolhas do localStorage ou iniciar vazio
+      let escolhas = JSON.parse(localStorage.getItem('escolhas')) || [];
+
+      const selectGuest = document.getElementById('guest');
+      const selectMimo = document.getElementById('mimo');
+      const selectFralda = document.getElementById('fralda');
+      const ulEscolhas = document.getElementById('escolhas-ul');
+      const status = document.getElementById('status');
+
+      // Preencher dropdown de convidados
+      guests.forEach(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        selectGuest.appendChild(option);
+      });
+
+      function carregarOpcoes() {
+        // Mimos disponíveis
+        selectMimo.innerHTML = '';
+        mimos.forEach((mimo, index) => {
+          const option = document.createElement('option');
+          option.value = index;
+          option.textContent = mimo;
+          option.disabled = escolhas.some(e => e.mimoIndex == index);
+          selectMimo.appendChild(option);
+        });
+
+        // Fraldas disponíveis
+        selectFralda.innerHTML = '';
+        for (const tipo in fraldas) {
+          const disponiveis = fraldas[tipo] - escolhas.filter(e => e.fralda == tipo).length;
+          if (disponiveis > 0) {
+            const option = document.createElement('option');
+            option.value = tipo;
+            option.textContent = ${tipo} (${disponiveis} disponíveis);
+            selectFralda.appendChild(option);
+          }
+        }
+      }
+
+      function atualizarLista() {
+        ulEscolhas.innerHTML = '';
+        escolhas.forEach(e => {
+          const li = document.createElement('li');
+          li.textContent = ${e.guest} escolheu: ${e.mimo} + ${e.fralda};
+          ulEscolhas.appendChild(li);
+        });
+      }
+
+      carregarOpcoes();
+      atualizarLista();
+
+      document.getElementById('form').addEventListener('submit', function(e){
+        e.preventDefault();
+        const guestName = selectGuest.value;
+        const mimoIndex = selectMimo.value;
+        const fraldaTipo = selectFralda.value;
+
+        if (!guestName || mimoIndex === '' || !fraldaTipo) return;
+
+        // Verificar se convidado já fez escolha
+        if (escolhas.some(e => e.guest == guestName)) {
+          alert(${guestName}, você já fez sua escolha.);
+          return;
+        }
+
+        const mimoSelecionado = mimos[mimoIndex];
+        escolhas.push({ guest: guestName, mimo: mimoSelecionado, fralda: fraldaTipo, mimoIndex: mimoIndex });
+
+        // Salvar no localStorage
+        localStorage.setItem('escolhas', JSON.stringify(escolhas));
+
+        status.textContent = Escolha registrada: ${guestName} → ${mimoSelecionado} + ${fraldaTipo};
+        alert(Obrigado, ${guestName}! Sua escolha foi registrada: ${mimoSelecionado} + ${fraldaTipo});
+
+        carregarOpcoes();
+        atualizarLista();
+      });
+    };
+  </script>
+</body>
+</html>
